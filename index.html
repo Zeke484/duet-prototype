@@ -616,5 +616,22 @@ $('heard').textContent='';
 };
 
 controls();
-</script>
+;(() => {
+    const status = document.createElement("div");
+    status.style.cssText = "padding:12px;text-align:center;font-size:14px;";
+    status.textContent = "Connecting to Duet backend...";
+    document.body.appendChild(status);
+
+    fetch("https://duet-backend-lf0s.onrender.com/")
+        .then(response => {
+            if (!response.ok) throw new Error("Connection failed");
+            return response.json();
+        })
+        .then(data => {
+            status.textContent = data.message;
+        })
+        .catch(() => {
+            status.textContent = "Backend connection unavailable.";
+        });
+})();</script>
 </html>
