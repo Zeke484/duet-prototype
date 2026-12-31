@@ -1,27 +1,207 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Duet prototype 04</title>
-<style>body{background:#171325;color:white;font:18px system-ui;margin:0;padding:24px}main{max-width:500px;margin:auto}small{color:#c9b8df}button,input,select{font:inherit;padding:14px;border-radius:12px;border:0;margin:6px 0;box-sizing:border-box;width:100%}button{background:#e9b5ff;color:#241332;font-weight:bold}button:disabled{opacity:.5}section{background:#302641;border-radius:24px;padding:22px;margin:20px 0}#state{color:#f6c4ff;font-weight:bold}p{line-height:1.5}#mic{display:block;width:180px;min-height:85px;margin:20px auto;border-radius:48px}#form{display:flex;gap:8px}#line{flex:1;min-width:0}#send{width:54px}details{padding:14px;background:#302641;border-radius:16px}summary{cursor:pointer}#heard{overflow-wrap:anywhere}</style>
-<main><small>CALL & RESPONSE / PROTOTYPE 04</small><h1>Duet</h1><section><div style="font-size:48px">♫</div><div id="state">Your turn</div><p id="reply" aria-live="polite">Surprise me! Sing a clue, or challenge me.</p><small id="heard"></small></section><button id="mic" aria-label="Start listening">&#127908; Start listening</button><form id="form"><input id="line" placeholder="Type a lyric or question" aria-label="Your line"><button id="send" aria-label="Send">&#10148;</button></form><details><summary>Settings</summary><label>Mode<select id="mode"><option value="auto">Automatic (experimental)</option><option value="guess">Guess That Song</option><option value="duet">Shared turns: This Old Man</option><option value="trivia">Music trivia</option><option value="chat">Music chat</option></select></label><label>English partner voice<select id="voices"></select></label><button id="challenge">Challenge me / new round</button><button id="roulette">Song roulette</button><small id="score"></small><button id="reset">Start over</button></details><p><small>Local prototype: limited song catalog and scripted personality. Spoken responses, not singing. Memory stays in this browser. No live music database or AI backend. Browser speech recognition may use an online service. Tap the microphone again to submit your accumulated speech. Automatic mode uses local rules, not AI.</small></p></main>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duet prototype 05</title>
+<style>
+body{background:#171325;color:white;font:18px system-ui;margin:0;padding:24px}
+main{max-width:500px;margin:auto}
+small{color:#c9b8df}
+button,input,select{font:inherit;padding:14px;border-radius:12px;border:0;margin:6px 0;box-sizing:border-box;width:100%}
+button{background:#e9b5ff;color:#241332;font-weight:bold}
+button:disabled{opacity:.5}
+section{background:#302641;border-radius:24px;padding:22px;margin:20px 0}
+#state{color:#f6c4ff;font-weight:bold}
+p{line-height:1.5}
+#mic{display:block;width:180px;min-height:85px;margin:20px auto;border-radius:48px}
+#form{display:flex;gap:8px}
+#line{flex:1;min-width:0}
+#send{width:54px}
+details{padding:14px;background:#302641;border-radius:16px}
+summary{cursor:pointer}
+#heard{overflow-wrap:anywhere}
+</style>
+<main>
+<small>CALL & RESPONSE / PROTOTYPE 05</small>
+<h1>Duet</h1>
+<section>
+<div style="font-size:48px">♫</div>
+<div id="state">Your turn</div>
+<p id="reply" aria-live="polite">Surprise me! Sing a clue, or challenge me.</p>
+<small id="heard"></small>
+</section>
+<button id="mic" aria-label="Start listening">🎙 Start listening</button>
+<form id="form">
+<input id="line" placeholder="Type a lyric or question" aria-label="Your line">
+<button id="send" aria-label="Send">➤</button>
+</form>
+<details>
+<summary>Settings</summary>
+<label>Mode
+<select id="mode">
+<option value="auto">Automatic (experimental)</option>
+<option value="guess">Guess That Song</option>
+<option value="duet">Shared turns: This Old Man</option>
+<option value="trivia">Music trivia</option>
+<option value="chat">Music chat</option>
+</select>
+</label>
+<label>English partner voice
+<select id="voices"></select>
+</label>
+<button id="challenge">Challenge me / new round</button>
+<button id="roulette">Song roulette</button>
+<small id="score"></small>
+<button id="reset">Start over</button>
+</details>
+<p><small>Local prototype: limited song catalog and scripted personality. Spoken responses, not singing. Memory stays in this browser. No live music database or AI backend. Browser speech recognition may use an online service. Tap the microphone again to submit your accumulated speech. Automatic mode uses local rules, not AI.</small></p>
+</main>
 <script>
-const $=id=>document.getElementById(id),words=['one','two','three','four','five','six','seven','eight','nine','ten'],places=['on his thumb','on his shoe','on his knee','at the door','on his hive','on his sticks','up in heaven','on his gate','on his spine','once again'];
-const lines=words.flatMap((w,i)=>[`This old man, he played ${w}`,`He played knick knack ${places[i]}`,'With a knick knack paddywhack, give a dog a bone','This old man came rolling home']);
+const $=id=>document.getElementById(id);
+
+const words=['one','two','three','four','five','six','seven','eight','nine','ten'];
+
+const places=['on his thumb','on his shoe','on his knee','at the door','on his hive','on his sticks','up in heaven','on his gate','on his spine','once again'];
+
+const lines=words.flatMap((w,i)=>[
+`This old man, he played ${w}`,
+`He played knick knack ${places[i]}`,
+'With a knick knack paddywhack, give a dog a bone',
+'This old man came rolling home'
+]);
+
 let expected=null,suggested=null,busy=false,session=null,epoch=0;
-const norm=s=>s.toLowerCase().replace(/paddy\s*whack/g,'paddywhack').replace(/knick\s*knack/g,'knick knack').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim().replace(/\b(10|[1-9])\b/g,n=>words[Number(n)-1]);
-function dist(a,b){let d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){let t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]!==b[j-1]));p=t}}return d[b.length]}
-function controls(){ $('mic').disabled=busy||!!session?.finishing;$('mic').textContent=session?(session.finishing?'Finishing...':'Stop / finish turn'):'🎙 Start listening';$('mic').setAttribute('aria-label',$('mic').textContent);$('send').disabled=busy||!!session; }
-function speak(t){$('reply').textContent=t;$('state').textContent='Partner responding';busy=true;controls();let token=++epoch;let done=()=>{if(token!==epoch)return;busy=false;controls();$('state').textContent='Your turn'};if(!window.speechSynthesis){done();return}let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.voice=speechSynthesis.getVoices().find(v=>v.voiceURI===$('voices').value&&/^en(?:-|$)/i.test(v.lang))||null;if(u.voice)u.lang=u.voice.lang;u.pitch=1.15;u.rate=1;u.onend=done;u.onerror=done;try{speechSynthesis.speak(u)}catch(e){done()}}
-function oldHandle(raw){if(busy||!raw.trim())return;$('heard').textContent='Heard: '+raw;let s=norm(raw);
-if(/\b(right|correct|next|proper) (line|words|lyrics)\b|what (are|were) the (words|lyrics)|what (should|do) i sing|how does (it|the song) go/.test(s)){let i=expected??suggested??0;speak('Try this line: '+lines[i]);return}
-if(/who.*(wrote|written|composed|author|created)/.test(s)){speak('This Old Man is a traditional nursery rhyme. Its original author is not known.');return}
-if(/who.*(sang|sing|recorded|perform)|original (singer|performer)/.test(s)){speak('There is no known original singer of this traditional rhyme. It has been performed by many people.');return}
-if(/(history|origin|where.*come from|when.*written|when.*made|what.*about|what song|name.*song)/.test(s)){speak('This Old Man is a traditional English-language counting rhyme, passed down in different versions. Its exact origin is uncertain.');return}
-if(/^(who|what|when|where|why|how|can you|could you|tell me|is it|did|do you)\b/.test(s)&&!s.startsWith('with a knick')){speak('I do not have an answer to that question yet. We can keep singing whenever you are ready.');return}
-let candidates=[];for(let i=0;i<lines.length;i++){for(let n=1;n<=Math.min(12,lines.length-i);n++){let t=norm(lines.slice(i,i+n).join(' '));let score=1-dist(s,t)/Math.max(s.length,t.length);candidates.push({i,n,score})}}
-candidates.sort((a,b)=>b.score-a.score||Number(b.i===expected)-Number(a.i===expected));let best=candidates[0];suggested=expected??best.i;
-if(best.score<.82){speak('Those lyrics sound a little off. Try again, or ask me for the right line.');return}
-if(expected!==null&&best.i!==expected){let alt=candidates.find(x=>x.i===expected&&x.score>=.82);if(!alt){speak('We may have skipped a line. Ask me for the right line, or try again.');return}best=alt}
-let next=(best.i+best.n)%lines.length;expected=(next+1)%lines.length;suggested=expected;speak(lines[next])}
+
+const norm=s=>s.toLowerCase()
+.replace(/paddy\s*whack/g,'paddywhack')
+.replace(/knick\s*knack/g,'knick knack')
+.replace(/[^a-z0-9 ]/g,' ')
+.replace(/\s+/g,' ')
+.trim()
+.replace(/\b(10|[1-9])\b/g,n=>words[Number(n)-1]);
+
+function dist(a,b){
+let d=Array.from({length:b.length+1},(_,i)=>i);
+for(let i=1;i<=a.length;i++){
+let p=d[0];
+d[0]=i;
+for(let j=1;j<=b.length;j++){
+let t=d[j];
+d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]!==b[j-1]));
+p=t;
+}
+}
+return d[b.length];
+}
+
+function controls(){
+$('mic').disabled=busy||!!session?.finishing;
+$('mic').textContent=session?
+(session.finishing?'Finishing...':'Stop / finish turn'):
+'🎙 Start listening';
+$('mic').setAttribute('aria-label',$('mic').textContent);
+$('send').disabled=busy||!!session;
+}
+
+function speak(t){
+$('reply').textContent=t;
+$('state').textContent='Partner responding';
+busy=true;
+controls();
+let token=++epoch;
+let done=()=>{
+if(token!==epoch)return;
+busy=false;
+controls();
+$('state').textContent='Your turn';
+};
+if(!window.speechSynthesis){
+done();
+return;
+}
+let u=new SpeechSynthesisUtterance(t);
+u.lang='en-US';
+u.voice=speechSynthesis.getVoices().find(v=>
+v.voiceURI===$('voices').value&&/^en(?:-|$)/i.test(v.lang)
+)||null;
+if(u.voice)u.lang=u.voice.lang;
+u.pitch=1.15;
+u.rate=1;
+u.onend=done;
+u.onerror=done;
+try{
+speechSynthesis.speak(u);
+}catch(e){
+done();
+}
+}
+
+function oldHandle(raw){
+if(busy||!raw.trim())return;
+$('heard').textContent='Heard: '+raw;
+let s=norm(raw);
+
+if(/\b(right|correct|next|proper) (line|words|lyrics)\b|what (are|were) the (words|lyrics)|what (should|do) i sing|how does (it|the song) go/.test(s)){
+let i=expected??suggested??0;
+speak('Try this line: '+lines[i]);
+return;
+}
+
+if(/who.*(wrote|written|composed|author|created)/.test(s)){
+speak('This Old Man is a traditional nursery rhyme. Its original author is not known.');
+return;
+}
+
+if(/who.*(sang|sing|recorded|perform)|original (singer|performer)/.test(s)){
+speak('There is no known original singer of this traditional rhyme. It has been performed by many people.');
+return;
+}
+
+if(/(history|origin|where.*come from|when.*written|when.*made|what.*about|what song|name.*song)/.test(s)){
+speak('This Old Man is a traditional English-language counting rhyme, passed down in different versions. Its exact origin is uncertain.');
+return;
+}
+
+if(/^(who|what|when|where|why|how|can you|could you|tell me|is it|did|do you)\b/.test(s)&&!s.startsWith('with a knick')){
+speak('I do not have an answer to that question yet. We can keep singing whenever you are ready.');
+return;
+}
+
+let candidates=[];
+for(let i=0;i<lines.length;i++){
+for(let n=1;n<=Math.min(12,lines.length-i);n++){
+let t=norm(lines.slice(i,i+n).join(' '));
+let score=1-dist(s,t)/Math.max(s.length,t.length);
+candidates.push({i,n,score});
+}
+}
+
+candidates.sort((a,b)=>b.score-a.score||
+Number(b.i===expected)-Number(a.i===expected));
+
+let best=candidates[0];
+suggested=expected??best.i;
+
+if(best.score<.82){
+speak('Those lyrics sound a little off. Try again, or ask me for the right line.');
+return;
+}
+
+if(expected!==null&&best.i!==expected){
+let alt=candidates.find(x=>x.i===expected&&x.score>=.82);
+if(!alt){
+speak('We may have skipped a line. Ask me for the right line, or try again.');
+return;
+}
+best=alt;
+}
+
+let next=(best.i+best.n)%lines.length;
+expected=(next+1)%lines.length;
+suggested=expected;
+speak(lines[next]);
+}
+
 const catalog=[
 ['This Old Man','Traditional','counting rhyme','knick knack|paddywhack|rolling home'],
 ['Sweet Victory','David Glen Eisley / SpongeBob','Bikini Bottom concert','sweet victory|winner takes all'],
@@ -42,44 +222,399 @@ const catalog=[
 ['Sanctuary','Utada Hikaru','Kingdom Hearts II','sanctuary'],
 ['Pinky and the Brain','Warner Bros.','Laboratory mice','genes have been spliced|pinky and the brain'],
 ['Fast Forward','Teenage Mutant Ninja Turtles','2003 series season six','fast forward'],
-['Three Is a Magic Number','Schoolhouse Rock','Multiplication','three is a magic number|six nine twelve']];
-let mem={favorites:[],jokes:[],wins:0,misses:0};try{Object.assign(mem,JSON.parse(localStorage.getItem('duet03')||'{}'))}catch(e){};
-let autoDuet=false,pending=null,challenge=null,last=-1,turn=0;const pick=a=>a[turn++%a.length];
-function save(){try{localStorage.setItem('duet03',JSON.stringify(mem))}catch(e){}$('score').textContent=`Partner correct: ${mem.wins} | Partner misses: ${mem.misses}`}
-function clean(s){return s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/ +/g,' ').trim()}
-function match(s){return catalog.find(c=>[c[0],...c[3].split('|')].some(x=>clean(x).length>3&&s.includes(clean(x))))}
-function handle(raw){if(busy||!raw.trim())return;$('heard').textContent='Heard: '+raw;let s=clean(raw),m=$('mode').value;
-if(/^(remember|my favorite|i like|i love) /.test(s)){mem.favorites.push(raw);save();return speak('That is going in our music memory. I might bring it up next round.')}
-if(/^(our joke|inside joke)/.test(s)){mem.jokes.push(raw);save();return speak('That joke is officially part of our rivalry.')}
-if(/what do you remember|my favorites|our jokes/.test(s))return speak([...mem.favorites,...mem.jokes].join('. ')||'Nothing saved yet. Tell me what you love.');
-if(/^(wrong|nope|incorrect|you failed)/.test(s)&&pending){mem.misses++;pending=null;save();return speak(pick(['Ouch. Point to you. What was it?','My confidence has betrayed me. Reveal it!','Fine, you win that round. What song?']))}
-if(/^(correct|yes|right|you got it|thats right)$/.test(s)&&pending){mem.wins++;pending=null;save();return speak(pick(['Point for me! Next one.','Still got it. Your move.','I will be insufferable about this for exactly one round.']))}
-if(challenge){let c=challenge;challenge=null;return speak(s.includes(clean(c[0]))||s.includes(clean(c[1]))?'You got it! I demand a rematch.':'Not quite. It was '+c[0]+' by '+c[1]+'.')}
+['Three Is a Magic Number','Schoolhouse Rock','Multiplication','three is a magic number|six nine twelve']
+];
+
+let mem={favorites:[],jokes:[],wins:0,misses:0};
+
+try{
+Object.assign(mem,JSON.parse(localStorage.getItem('duet03')||'{}'));
+}catch(e){}
+
+let autoDuet=false,pending=null,challenge=null,last=-1,turn=0;
+
+const pick=a=>a[turn++%a.length];
+
+function save(){
+try{
+localStorage.setItem('duet03',JSON.stringify(mem));
+}catch(e){}
+$('score').textContent=`Partner correct: ${mem.wins} | Partner misses: ${mem.misses}`;
+}
+
+function clean(s){
+return s.toLowerCase()
+.replace(/[’']/g,'')
+.replace(/[^a-z0-9 ]/g,' ')
+.replace(/ +/g,' ')
+.trim();
+}
+
+// DUET 0.5: Improved descriptive hint lookup.
+// Prioritize titles and lyric clues.
+// Search descriptive hints and artists as a fallback.
+// Do not force a guess when several songs share a clue.
+
+function match(s){
+s=clean(s);
+
+function matches(x){
+const clue=clean(x);
+return clue.length>3&&
+(' '+s+' ').includes(' '+clue+' ');
+}
+
+const direct=catalog.filter(c=>
+[c[0],...c[3].split('|')].some(matches)
+);
+
+if(direct.length===1)return direct[0];
+if(direct.length>1)return null;
+
+const hints=catalog.filter(c=>
+[c[1],c[2],
+...c[1].split('/'),
+...c[2].split(';')
+].some(matches)
+);
+
+return hints.length===1?hints[0]:null;
+}
+
+function handle(raw){
+if(busy||!raw.trim())return;
+$('heard').textContent='Heard: '+raw;
+let s=clean(raw),m=$('mode').value;
+
+if(/^(remember|my favorite|i like|i love) /.test(s)){
+mem.favorites.push(raw);
+save();
+return speak('That is going in our music memory. I might bring it up next round.');
+}
+
+if(/^(our joke|inside joke)/.test(s)){
+mem.jokes.push(raw);
+save();
+return speak('That joke is officially part of our rivalry.');
+}
+
+if(/what do you remember|my favorites|our jokes/.test(s)){
+return speak([...mem.favorites,...mem.jokes].join('. ')||
+'Nothing saved yet. Tell me what you love.');
+}
+
+if(/^(wrong|nope|incorrect|you failed)/.test(s)&&pending){
+mem.misses++;
+pending=null;
+save();
+return speak(pick([
+'Ouch. Point to you. What was it?',
+'My confidence has betrayed me. Reveal it!',
+'Fine, you win that round. What song?'
+]));
+}
+
+if(/^(correct|yes|right|you got it|thats right)$/.test(s)&&pending){
+mem.wins++;
+pending=null;
+save();
+return speak(pick([
+'Point for me! Next one.',
+'Still got it. Your move.',
+'I will be insufferable about this for exactly one round.'
+]));
+}
+
+if(challenge){
+let c=challenge;
+challenge=null;
+return speak(
+s.includes(clean(c[0]))||s.includes(clean(c[1]))?
+'You got it! I demand a rematch.':
+'Not quite. It was '+c[0]+' by '+c[1]+'.'
+);
+}
+
 if(m==='auto'){
-if(/^(guess|name) (that|this|the) song|^guess what/.test(s)){expected=null;autoDuet=false;m='guess';}
-else if(/^(lets|let us) (sing|do a duet)|^sing with me/.test(s)){autoDuet=true;expected=null;return speak('Your lead! Start with a line of This Old Man.');}
-else if(/^(challenge me|quiz me|music trivia|new round)$/.test(s)){ $('challenge').onclick();return; }
-else if(/^(song roulette|surprise me)$/.test(s)){ $('roulette').onclick();return; }
-else if(/^(lets|let us) (talk|chat)|^music chat/.test(s)){autoDuet=false;expected=null;return speak('What song or artist shall we talk about?');}
-else if(/^(who|what|when|where|why|how|can you|could you|tell me|is it|did|do you)\b/.test(s)){if(autoDuet||/this old man|right line|next line|lyrics/.test(s))return oldHandle(raw);m='chat';}
-else if(autoDuet||/^this old man|^he played knick knack|^with a knick knack/.test(s)){autoDuet=true;return oldHandle(raw);}
+
+if(/^(guess|name) (that|this|the) song|^guess what/.test(s)){
+expected=null;
+autoDuet=false;
+m='guess';
+}
+
+else if(/^(lets|let us) (sing|do a duet)|^sing with me/.test(s)){
+autoDuet=true;
+expected=null;
+return speak('Your lead! Start with any line of This Old Man.');
+}
+
+else if(/^(challenge me|quiz me|music trivia|new round)$/.test(s)){
+$('challenge').onclick();
+return;
+}
+
+else if(/^(song roulette|surprise me)$/.test(s)){
+$('roulette').onclick();
+return;
+}
+
+else if(/^(lets|let us) (talk|chat)|^music chat/.test(s)){
+autoDuet=false;
+expected=null;
+return speak('What song or artist shall we talk about?');
+}
+
+else if(/^(who|what|when|where|why|how|can you|could you|tell me|is it|did|do you)\b/.test(s)){
+if(autoDuet||/this old man|right line|next line|lyrics/.test(s)){
+return oldHandle(raw);
+}
+m='chat';
+}
+
+else if(autoDuet||/^this old man|^he played knick knack|^with a knick knack/.test(s)){
+autoDuet=true;
+return oldHandle(raw);
+}
+
 else m='guess';
 }
+
 if(m==='duet')return oldHandle(raw);
-let c=match(s);if(c){if(m==='chat')return speak(c[0]+' — '+c[1]+'. '+c[2]+'. What do you like about it?');pending=c;return speak(pick(['I am locking in ','Nice try. My guess is ','Wait, I know this: '])+c[0]+' — '+c[1]+'. Am I right?')}
-if(m==='chat')return speak('I do not have that in my local music catalog yet. Tell me about the artist or song.');
-return speak(pick(['You might have me. Give me another clue.','Okay, deep cut. I need another clue.','I refuse to bluff my way into another loss. One more hint?']))}
-function nextSong(){let i;do{i=Math.floor(Math.random()*catalog.length)}while(i===last);last=i;return catalog[i]}
-$('challenge').onclick=()=>{if(busy||session)return;pending=null;challenge=nextSong();speak('Name the song. Artist: '+challenge[1]+'. Hint: '+challenge[2]+'.')};
-$('roulette').onclick=()=>{if(busy||session)return;challenge=null;pending=null;let c=nextSong();speak('Roulette picked '+c[0]+' by '+c[1]+'. Your lead!')};
-$('mode').onchange=()=>{autoDuet=false;pending=null;challenge=null;expected=null;suggested=null;$('reply').textContent='New mode. Your move!'};save();
-function load(){if(!window.speechSynthesis)return;let vs=speechSynthesis.getVoices().filter(v=>/^en(?:-|$)/i.test(v.lang)),old=$('voices').value;$('voices').replaceChildren();vs.forEach(v=>$('voices').add(new Option(v.name+' ('+v.lang+')',v.voiceURI)));let v=vs.find(v=>v.voiceURI===old)||vs.find(v=>v.lang==='en-US')||vs[0];if(v)$('voices').value=v.voiceURI;else $('voices').add(new Option('Default English voice',''))}
-load();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=load;
-$('form').onsubmit=e=>{e.preventDefault();if(session)return;handle($('line').value);$('line').value=''};
-function complete(s){if(session!==s)return;session=null;clearTimeout(s.timer);controls();$('state').textContent='Your turn';let raw=s.parts.join(' ').trim();if(raw)handle(raw);else $('reply').textContent=s.error||'No words recognized. Try again or type a line.'}
-function listen(s){if(session!==s||s.finishing)return;let r=new s.R();s.rec=r;r.lang='en-US';r.continuous=true;r.interimResults=true;let finals={},interim='';r.onresult=e=>{if(session!==s)return;interim='';for(let i=0;i<e.results.length;i++){let t=e.results[i][0].transcript;if(e.results[i].isFinal)finals[i]=t;else interim+=' '+t} $('heard').textContent='Hearing: '+[...s.parts,...Object.values(finals),interim].join(' ')};r.onerror=e=>{if(session!==s)return;if(e.error!=='no-speech'&&e.error!=='aborted'){s.error='Microphone: '+e.error;s.finishing=true;controls()}};r.onend=()=>{if(session!==s)return;s.parts.push(...Object.values(finals));if(interim.trim())s.parts.push(interim.trim());s.rec=null;if(s.finishing)complete(s);else s.timer=setTimeout(()=>listen(s),250)};try{r.start()}catch(e){s.error=e.message;complete(s)}}
-$('mic').onclick=()=>{if(session){finishTurn();return}if(busy)return;let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$('reply').textContent='Microphone unavailable. Try Chrome or type a line.';return}session={R,parts:[],finishing:false};controls();$('state').textContent='Listening — tap microphone again when done';$('heard').textContent='';listen(session)};
-function finishTurn(){let s=session;if(!s)return;s.finishing=true;controls();clearTimeout(s.timer);if(s.rec){try{s.rec.stop()}catch(e){complete(s)}}else complete(s)};
-$('reset').onclick=()=>{let s=session;session=null;epoch++;if(s){clearTimeout(s.timer);try{s.rec?.abort()}catch(e){}}if(window.speechSynthesis)speechSynthesis.cancel();expected=null;suggested=null;autoDuet=false;pending=null;challenge=null;busy=false;controls();$('state').textContent='Your turn';$('reply').textContent='Surprise me! Sing a clue, or challenge me.';$('heard').textContent=''};
+
+let c=match(s);
+
+if(c){
+if(m==='chat'){
+return speak(c[0]+' — '+c[1]+'. '+c[2]+'. What do you like about it?');
+}
+pending=c;
+return speak(pick([
+'I am locking in ',
+'Nice try. My guess is ',
+'Wait, I know this: '
+])+c[0]+' — '+c[1]+'. Am I right?');
+}
+
+if(m==='chat'){
+return speak('I do not have that in my local music catalog yet. Tell me about the artist or song.');
+}
+
+return speak(pick([
+'You might have me. Give me another clue.',
+'Okay, deep cut. I need another clue.',
+'I refuse to bluff my way into another loss. One more hint?'
+]));
+}
+
+function nextSong(){
+let i;
+do{
+i=Math.floor(Math.random()*catalog.length);
+}while(i===last);
+last=i;
+return catalog[i];
+}
+
+$('challenge').onclick=()=>{
+if(busy||session)return;
+pending=null;
+challenge=nextSong();
+speak('Name the song. Artist: '+challenge[1]+'. Hint: '+challenge[2]+'.');
+};
+
+$('roulette').onclick=()=>{
+if(busy||session)return;
+challenge=null;
+pending=null;
+let c=nextSong();
+speak('Roulette picked '+c[0]+' by '+c[1]+'. Your lead!');
+};
+
+$('mode').onchange=()=>{
+autoDuet=false;
+pending=null;
+challenge=null;
+expected=null;
+suggested=null;
+$('reply').textContent='New mode. Your move!';
+};
+
+save();
+
+function load(){
+if(!window.speechSynthesis)return;
+
+let vs=speechSynthesis.getVoices()
+.filter(v=>/^en(?:-|$)/i.test(v.lang));
+
+let old=$('voices').value;
+
+$('voices').replaceChildren();
+
+vs.forEach(v=>$('voices').add(
+new Option(v.name+' ('+v.lang+')',v.voiceURI)
+));
+
+let v=vs.find(v=>v.voiceURI===old)||
+vs.find(v=>v.lang==='en-US')||vs[0];
+
+if(v)$('voices').value=v.voiceURI;
+else $('voices').add(new Option('Default English voice',''));
+}
+
+load();
+
+if(window.speechSynthesis){
+speechSynthesis.onvoiceschanged=load;
+}
+
+$('form').onsubmit=e=>{
+e.preventDefault();
+if(session)return;
+handle($('line').value);
+$('line').value='';
+};
+
+function complete(s){
+if(session!==s)return;
+session=null;
+clearTimeout(s.timer);
 controls();
-</script></html>
+$('state').textContent='Your turn';
+
+let raw=s.parts.join(' ').trim();
+
+if(raw)handle(raw);
+else $('reply').textContent=s.error||
+'No words recognized. Try again or type a line.';
+}
+
+function listen(s){
+if(session!==s||s.finishing)return;
+
+let r=new s.R();
+s.rec=r;
+r.lang='en-US';
+r.continuous=true;
+r.interimResults=true;
+
+let finals={},interim='';
+
+r.onresult=e=>{
+if(session!==s)return;
+interim='';
+
+for(let i=0;i<e.results.length;i++){
+let t=e.results[i][0].transcript;
+if(e.results[i].isFinal)finals[i]=t;
+else interim+=' '+t;
+}
+
+$('heard').textContent='Hearing: '+
+[...s.parts,...Object.values(finals),interim].join(' ');
+};
+
+r.onerror=e=>{
+if(session!==s)return;
+if(e.error!=='no-speech'&&e.error!=='aborted'){
+s.error='Microphone: '+e.error;
+s.finishing=true;
+controls();
+}
+};
+
+r.onend=()=>{
+if(session!==s)return;
+
+s.parts.push(...Object.values(finals));
+
+if(interim.trim())s.parts.push(interim.trim());
+
+s.rec=null;
+
+if(s.finishing)complete(s);
+else s.timer=setTimeout(()=>listen(s),250);
+};
+
+try{
+r.start();
+}catch(e){
+s.error=e.message;
+complete(s);
+}
+}
+
+$('mic').onclick=()=>{
+if(session){
+finishTurn();
+return;
+}
+
+if(busy)return;
+
+let R=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+if(!R){
+$('reply').textContent='Microphone unavailable. Try Chrome or type a line.';
+return;
+}
+
+session={R,parts:[],finishing:false};
+
+controls();
+
+$('state').textContent='Listening — tap microphone again when done';
+$('heard').textContent='';
+
+listen(session);
+};
+
+function finishTurn(){
+let s=session;
+if(!s)return;
+
+s.finishing=true;
+controls();
+clearTimeout(s.timer);
+
+if(s.rec){
+try{
+s.rec.stop();
+}catch(e){
+complete(s);
+}
+}else complete(s);
+}
+
+$('reset').onclick=()=>{
+let s=session;
+session=null;
+epoch++;
+
+if(s){
+clearTimeout(s.timer);
+try{
+s.rec?.abort();
+}catch(e){}
+}
+
+if(window.speechSynthesis)speechSynthesis.cancel();
+
+expected=null;
+suggested=null;
+autoDuet=false;
+pending=null;
+challenge=null;
+busy=false;
+
+controls();
+
+$('state').textContent='Your turn';
+$('reply').textContent='Surprise me! Sing a clue, or challenge me.';
+$('heard').textContent='';
+};
+
+controls();
+</script>
+</html>
